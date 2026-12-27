@@ -1,0 +1,700 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>CDP Proxy — Dashboard</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f2f5f9;
+  --panel: #ffffff;
+  --panel2: #f1f5fa;
+  --line: #d3dde9;
+  --text: #1b2838;
+  --muted: #61748a;
+  --accent: #1769d2;
+  --ok: #17794d;
+  --err: #c62828;
+  --warn: #946200;
+  --purple: #6f42c1;
+  --mono: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", Menlo, monospace;
+  --sans: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font: 14px/1.45 var(--sans); }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+header {
+  position: sticky; top: 0; z-index: 20;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  padding: 12px 20px; background: rgba(255,255,255,.94); backdrop-filter: blur(6px);
+  border-bottom: 1px solid var(--line);
+}
+.brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.logo {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 40px; height: 40px; border-radius: 10px; font-weight: 700; font-size: 13px; letter-spacing: .5px;
+  background: linear-gradient(135deg, #1769d2, #6f42c1); color: #fff; flex: none;
+}
+h1 { margin: 0; font-size: 17px; font-weight: 600; }
+.sub { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.header-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+button, select, input[type="checkbox"] { font: inherit; color: var(--text); }
+button, select {
+  background: var(--panel2); border: 1px solid var(--line); border-radius: 7px; padding: 5px 9px;
+}
+button { cursor: pointer; }
+button:hover { border-color: var(--accent); }
+label { color: var(--muted); font-size: 12px; display: inline-flex; align-items: center; gap: 6px; }
+label select { padding: 4px 7px; font-size: 13px; }
+.toggle { cursor: pointer; user-select: none; color: var(--text); }
+.updated { color: var(--muted); font-size: 12px; }
+main { max-width: 1600px; margin: 0 auto; padding: 16px 20px 44px; }
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; border: 1px solid transparent; }
+.pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.pill.ok { color: var(--ok); background: rgba(23,121,77,.10); border-color: rgba(23,121,77,.35); }
+.pill.bad { color: var(--err); background: rgba(198,40,40,.08); border-color: rgba(198,40,40,.38); }
+.pill.warn { color: var(--warn); background: rgba(148,98,0,.10); border-color: rgba(148,98,0,.38); }
+.pill.muted { color: var(--muted); background: rgba(97,116,138,.10); border-color: var(--line); }
+.badge { display: inline-block; padding: 1px 6px; border-radius: 5px; font-size: 11px; font-weight: 600; border: 1px solid var(--line); background: var(--panel2); color: var(--muted); white-space: nowrap; }
+.badge.ok { color: var(--ok); border-color: rgba(23,121,77,.35); background: rgba(23,121,77,.09); }
+.badge.err { color: var(--err); border-color: rgba(198,40,40,.38); background: rgba(198,40,40,.08); }
+.badge.warn { color: var(--warn); border-color: rgba(148,98,0,.38); background: rgba(148,98,0,.09); }
+.badge.cancel { color: var(--muted); }
+.badge.client { color: var(--accent); border-color: rgba(23,105,210,.35); background: rgba(23,105,210,.08); }
+.badge.proxy { color: var(--purple); border-color: rgba(111,66,193,.32); background: rgba(111,66,193,.08); }
+.badge + .badge { margin-left: 4px; }
+.banner { padding: 10px 14px; border-radius: 8px; margin-bottom: 14px; border: 1px solid var(--line); }
+.banner.error { background: rgba(198,40,40,.07); border-color: rgba(198,40,40,.4); color: #7a1b1b; }
+.hidden { display: none !important; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 14px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; min-width: 0; box-shadow: 0 1px 2px rgba(16,24,40,.04); }
+.card .label { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 4px; }
+.card .value { font-size: 22px; font-weight: 650; line-height: 1.2; overflow-wrap: anywhere; }
+.card .value.small { font-size: 15px; font-weight: 600; }
+.card .note { color: var(--muted); font-size: 12px; margin-top: 4px; overflow-wrap: anywhere; }
+.card.good .value { color: var(--ok); }
+.card.bad .value { color: var(--err); }
+.card.warn .value { color: var(--warn); }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px 14px; margin-bottom: 14px; min-width: 0; box-shadow: 0 1px 2px rgba(16,24,40,.04); }
+.panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+.panel h2 { margin: 0; font-size: 15px; font-weight: 600; }
+.panel h3 { margin: 14px 0 6px; font-size: 13px; font-weight: 600; color: #3b4c61; }
+.hint { color: var(--muted); font-size: 12px; }
+.muted { color: var(--muted); }
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+.table-scroll { max-height: 430px; overflow-y: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+th, td { text-align: left; padding: 6px 9px; border-bottom: 1px solid #e4eaf2; vertical-align: top; }
+th { position: sticky; top: 0; background: var(--panel2); color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .4px; font-weight: 600; white-space: nowrap; z-index: 1; }
+tbody tr:hover { background: rgba(23,105,210,.045); }
+tbody tr:last-child td { border-bottom: none; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+td.nowrap { white-space: nowrap; }
+.mono { font-family: var(--mono); font-size: 12px; }
+.method { font-family: var(--mono); font-size: 12px; color: #1e3550; white-space: nowrap; }
+.ellipsis { max-width: 420px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
+.ellipsis.wide { max-width: 560px; }
+.subline { color: var(--muted); font-size: 11.5px; margin-top: 2px; overflow-wrap: anywhere; }
+.error-text { color: #b3261e; font-size: 11.5px; margin-top: 2px; overflow-wrap: anywhere; }
+.url { color: var(--muted); font-family: var(--mono); font-size: 11px; word-break: break-all; }
+.empty { color: var(--muted); padding: 14px; text-align: center; font-size: 13px; }
+.controls { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin: 6px 0 4px; }
+.totals .card { padding: 10px 12px; }
+.totals .card .value { font-size: 20px; }
+.stats-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(280px, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 900px) { .stats-grid { grid-template-columns: 1fr; } }
+.timeline { display: flex; align-items: flex-end; gap: 3px; height: 150px; padding: 10px 8px 6px; background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; }
+.timeline .bar-wrap { flex: 1; min-width: 4px; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; }
+.timeline .bar { width: 100%; min-height: 2px; border-radius: 2px 2px 0 0; background: linear-gradient(180deg, #3b8ef0, #1769d2); position: relative; }
+.timeline .bar.has-errors { background: linear-gradient(180deg, #e57373, #c62828); }
+.timeline .bar.empty-bar { background: #d3dde9; }
+.timeline .tick { font-size: 9px; color: var(--muted); height: 12px; white-space: nowrap; }
+.timeline-note { color: var(--muted); font-size: 11.5px; margin-top: 4px; }
+footer { color: var(--muted); font-size: 12px; margin-top: 18px; display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 4px; }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.chip { font-size: 11px; padding: 0 5px; border-radius: 4px; background: var(--panel2); border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+code { font-family: var(--mono); font-size: 11.5px; color: #24374f; background: var(--panel2); padding: 1px 4px; border-radius: 4px; border: 1px solid #e2e9f1; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <span class="logo">CDP</span>
+    <div>
+      <h1>CDP Proxy Dashboard</h1>
+      <div class="sub" id="subtitle">загрузка…</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <span class="pill muted" id="upstreamPill">upstream: …</span>
+    <span class="updated" id="updated">—</span>
+    <label class="toggle"><input type="checkbox" id="autoRefresh" checked> Автообновление</label>
+    <button id="refreshBtn" type="button">Обновить</button>
+    <a href="/proxy/status" target="_blank" rel="noopener">JSON статуса</a>
+  </div>
+</header>
+<main>
+  <div id="errorBanner" class="banner error hidden"></div>
+
+  <section class="cards" id="liveCards"></section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Активные подключения</h2>
+      <span class="hint" id="clientsHint"></span>
+    </div>
+    <div class="table-wrap">
+      <table id="clientsTable">
+        <thead>
+          <tr>
+            <th>#</th><th>Тип</th><th>Peer</th><th>Цель / сессии</th>
+            <th class="num">Сессий</th><th class="num">Запросов</th><th class="num">Ошибок</th><th class="num">В работе</th>
+            <th>Флаги</th><th class="num">Висит</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div class="empty hidden" id="clientsEmpty">Нет активных клиентов</div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Сейчас выполняется</h2>
+      <span class="hint" id="inflightHint"></span>
+    </div>
+    <div class="table-wrap">
+      <table id="inflightTable">
+        <thead>
+          <tr>
+            <th>Источник</th><th>Метод</th><th>Цель</th><th>URL / деталь</th><th class="num">В работе</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div class="empty hidden" id="inflightEmpty">Нет запросов в работе</div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Запросы</h2>
+      <div class="controls">
+        <label>Источник
+          <select id="filterSource">
+            <option value="client">Клиенты</option>
+            <option value="proxy">Прокси</option>
+            <option value="all">Все</option>
+          </select>
+        </label>
+        <label>Период
+          <select id="filterWindow">
+            <option value="all">За всё время</option>
+            <option value="1h">1 час</option>
+            <option value="24h">24 часа</option>
+            <option value="7d">7 дней</option>
+            <option value="30d">30 дней</option>
+          </select>
+        </label>
+        <label>Метод
+          <select id="filterMethod"><option value="">Все методы</option></select>
+        </label>
+        <label>Статус
+          <select id="filterStatus">
+            <option value="">Все</option>
+            <option value="ok">ok</option>
+            <option value="error">error</option>
+            <option value="cancelled">cancelled</option>
+          </select>
+        </label>
+        <label>Строк
+          <select id="filterLimit">
+            <option value="50">50</option>
+            <option value="100" selected>100</option>
+            <option value="200">200</option>
+            <option value="500">500</option>
+          </select>
+        </label>
+      </div>
+    </div>
+    <div class="totals" id="statTotals"></div>
+    <div class="stats-grid">
+      <div>
+        <h3>По методам <span class="hint" id="methodsHint"></span></h3>
+        <div class="table-wrap table-scroll">
+          <table id="methodsTable">
+            <thead>
+              <tr><th>Метод</th><th>Источник</th><th class="num">Запросов</th><th class="num">Ошибок</th><th class="num">Отменено</th><th class="num">Среднее</th><th class="num">Суммарно</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+      <div>
+        <h3>Активность за 24 часа</h3>
+        <div class="timeline" id="timeline"></div>
+        <div class="timeline-note" id="timelineNote"></div>
+        <div class="legend"><span class="badge ok">обычные</span><span class="badge err">с ошибками</span></div>
+      </div>
+    </div>
+    <h3>Последние запросы <span class="hint" id="recentHint"></span></h3>
+    <div class="table-wrap">
+      <table id="recentTable">
+        <thead>
+          <tr>
+            <th>Время</th><th>Клиент</th><th>Источник</th><th>Метод</th><th>Цель</th><th>URL / деталь</th><th>Статус</th><th class="num">Время</th><th>Ошибка</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div class="empty hidden" id="recentEmpty">Нет запросов за выбранный период</div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>История подключений</h2>
+      <span class="hint" id="connHint"></span>
+    </div>
+    <div class="table-wrap">
+      <table id="connectionsTable">
+        <thead>
+          <tr>
+            <th>#</th><th>Клиент</th><th>Тип</th><th>Peer</th><th>Цель</th><th>Подключён</th><th class="num">Длительность</th><th class="num">Запросов</th><th>Закрыт / причина</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div class="empty hidden" id="connectionsEmpty">История пока пуста</div>
+  </section>
+
+  <footer id="footer"></footer>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const fmtNum = (n) => new Intl.NumberFormat("ru-RU").format(Number(n) || 0);
+  const fmtTime = (ts) => ts ? new Date(ts * 1000).toLocaleString("ru-RU", { hour12: false }) : "—";
+  const fmtClock = (ts) => ts ? new Date(ts * 1000).toLocaleTimeString("ru-RU", { hour12: false }) : "—";
+  const fmtDur = (ms) => {
+    if (ms === null || ms === undefined || isNaN(Number(ms))) return "—";
+    ms = Number(ms);
+    if (ms < 1) return "<1 мс";
+    if (ms < 1000) return (ms < 10 ? ms.toFixed(1) : Math.round(ms)) + " мс";
+    if (ms < 60000) return (ms / 1000).toFixed(2) + " с";
+    if (ms < 3600000) return (ms / 60000).toFixed(1) + " мин";
+    return (ms / 3600000).toFixed(1) + " ч";
+  };
+  const fmtUptime = (sec) => {
+    if (sec === null || sec === undefined) return "—";
+    sec = Math.max(0, Math.floor(Number(sec)));
+    const d = Math.floor(sec / 86400), h = Math.floor((sec % 86400) / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+    if (d) return d + " д " + h + " ч " + m + " мин";
+    if (h) return h + " ч " + m + " мин";
+    if (m) return m + " мин " + s + " с";
+    return s + " с";
+  };
+  const badge = (text, cls) => '<span class="badge ' + (cls || "") + '">' + esc(text) + "</span>";
+  const statusBadge = (status) => {
+    const cls = status === "ok" ? "ok" : status === "error" ? "err" : status === "cancelled" ? "cancel" : "warn";
+    return badge(status || "?", cls);
+  };
+  const sourceBadge = (source) => badge(source === "proxy" ? "proxy" : "client", source === "proxy" ? "proxy" : "client");
+  const targetCell = (type, title, url) => {
+    const parts = [];
+    if (type) parts.push(badge(type));
+    if (title) parts.push('<span>' + esc(title) + "</span>");
+    let html = parts.join(" ");
+    if (!html) html = '<span class="muted">—</span>';
+    if (url) html += '<div class="url">' + esc(url) + "</div>";
+    return html;
+  };
+  const td = (html, cls) => '<td' + (cls ? ' class="' + cls + '"' : "") + ">" + html + "</td>";
+
+  let live = null;
+  let stats = null;
+  let liveTimer = null;
+  let statsTimer = null;
+  let liveBusy = false;
+  let statsBusy = false;
+  let lastError = "";
+
+  function showError(message) {
+    const el = $("errorBanner");
+    if (!message) { el.classList.add("hidden"); el.textContent = ""; return; }
+    el.textContent = message;
+    el.classList.remove("hidden");
+  }
+
+  function updateUpdated() {
+    $("updated").textContent = "обновлено " + new Date().toLocaleTimeString("ru-RU", { hour12: false });
+  }
+
+  async function fetchJson(url) {
+    const resp = await fetch(url, { cache: "no-store" });
+    let data = null;
+    try { data = await resp.json(); } catch (e) { data = null; }
+    if (!resp.ok) {
+      const msg = data && (data.error || data.message) ? (data.error || data.message) : ("HTTP " + resp.status);
+      throw new Error(typeof msg === "string" ? msg : JSON.stringify(msg));
+    }
+    return data;
+  }
+
+  async function loadLive() {
+    if (liveBusy) return;
+    liveBusy = true;
+    try {
+      const data = await fetchJson("/dashboard/api/live");
+      live = data;
+      if (!lastError || stats) showError("");
+      renderLive(data);
+      updateUpdated();
+    } catch (err) {
+      showError("Не удалось получить live-статус прокси: " + err.message);
+    } finally {
+      liveBusy = false;
+    }
+  }
+
+  function statsQuery() {
+    const params = new URLSearchParams();
+    params.set("source", $("filterSource").value);
+    params.set("window", $("filterWindow").value);
+    params.set("limit", $("filterLimit").value);
+    if ($("filterMethod").value) params.set("method", $("filterMethod").value);
+    if ($("filterStatus").value) params.set("status", $("filterStatus").value);
+    return params.toString();
+  }
+
+  async function loadStats() {
+    if (statsBusy) return;
+    statsBusy = true;
+    try {
+      const data = await fetchJson("/dashboard/api/stats?" + statsQuery());
+      stats = data;
+      renderStats(data);
+      updateUpdated();
+    } catch (err) {
+      showError("Не удалось получить статистику: " + err.message);
+    } finally {
+      statsBusy = false;
+    }
+  }
+
+  function renderLive(data) {
+    const p = data.proxy || {};
+    const u = data.upstream || {};
+    $("subtitle").textContent = "v" + p.version + " · pid " + p.pid + " · " + p.listen + " · запущен " + fmtUptime(p.uptime_sec) + " назад";
+
+    const pill = $("upstreamPill");
+    if (u.ready) {
+      pill.className = "pill ok";
+      pill.textContent = "upstream: готов";
+    } else if (u.connected) {
+      pill.className = "pill warn";
+      pill.textContent = "upstream: подключён, инициализация…";
+    } else {
+      pill.className = "pill bad";
+      pill.textContent = "upstream: нет соединения";
+    }
+
+    const sessionsByType = u.sessions_by_type || {};
+    const typeChips = Object.keys(sessionsByType).sort((a, b) => sessionsByType[b] - sessionsByType[a])
+      .map((k) => '<span class="chip">' + esc(k) + " " + fmtNum(sessionsByType[k]) + "</span>").join(" ");
+    const clients = data.clients || [];
+    const inflight = data.inflight_total || 0;
+    const cards = [];
+    cards.push(
+      '<div class="card ' + (u.ready ? "good" : u.connected ? "warn" : "bad") + '">' +
+      '<div class="label">Chrome upstream</div>' +
+      '<div class="value small">' + esc(u.browser || (u.connected ? "подключён" : "нет связи")) + "</div>" +
+      '<div class="note">' + (u.ready ? "готов · " : u.connected ? "не готов · " : "отключён · ") + "целей: " + fmtNum(u.targets) + " · сессий: " + fmtNum(u.sessions) + " · в ожидании: " + fmtNum(u.pending) + "</div>" +
+      (u.last_error ? '<div class="error-text">' + esc(u.last_error) + "</div>" : "") +
+      "</div>"
+    );
+    cards.push(
+      '<div class="card"><div class="label">Активные клиенты</div><div class="value">' + fmtNum(clients.length) + "</div>" +
+      '<div class="note">всего сессий у клиентов: ' + fmtNum(clients.reduce((sum, c) => sum + (c.sessions || 0), 0)) + "</div></div>"
+    );
+    cards.push(
+      '<div class="card ' + (inflight ? "warn" : "") + '"><div class="label">Запросов в работе</div><div class="value">' + fmtNum(inflight) + "</div>" +
+      '<div class="note">ожидают ответа Chrome / клиента</div></div>'
+    );
+    cards.push(
+      '<div class="card"><div class="label">Цели Chrome</div><div class="value">' + fmtNum(u.targets) + "</div>" +
+      '<div class="note chips">' + (typeChips || "—") + "</div></div>"
+    );
+    const totalClientReq = clients.reduce((sum, c) => sum + (c.requests || 0), 0);
+    const totalClientErr = clients.reduce((sum, c) => sum + (c.errors || 0), 0);
+    cards.push(
+      '<div class="card ' + (totalClientErr ? "warn" : "") + '"><div class="label">Запросы активных клиентов</div><div class="value">' + fmtNum(totalClientReq) + "</div>" +
+      '<div class="note">ошибок: ' + fmtNum(totalClientErr) + " · за текущие подключения</div></div>"
+    );
+    $("liveCards").innerHTML = cards.join("");
+
+    // Active clients table
+    const cbody = $("clientsTable").querySelector("tbody");
+    const cempty = $("clientsEmpty");
+    if (!clients.length) {
+      cbody.innerHTML = "";
+      cempty.classList.remove("hidden");
+      $("clientsTable").classList.add("hidden");
+    } else {
+      cempty.classList.add("hidden");
+      $("clientsTable").classList.remove("hidden");
+      cbody.innerHTML = clients.map((c) => {
+        const typeChips = Object.keys(c.sessions_by_type || {}).sort((a, b) => c.sessions_by_type[b] - c.sessions_by_type[a])
+          .map((k) => '<span class="chip">' + esc(k) + " " + fmtNum(c.sessions_by_type[k]) + "</span>").join(" ");
+        let targetHtml;
+        if (c.kind === "page") {
+          targetHtml = targetCell("page", c.target_title || (c.target_id ? c.target_id.slice(0, 8) : ""), c.target_url);
+        } else {
+          targetHtml = '<span class="hint">browser-level</span>' + (typeChips ? '<div class="chips" style="margin-top:4px">' + typeChips + "</div>" : "");
+        }
+        const flags = [];
+        if (c.kind === "browser") {
+          if (c.discover) flags.push(badge("discover", "ok"));
+          if (c.auto_attach) flags.push(badge("auto-attach", "ok"));
+        }
+        return "<tr>" +
+          td("#" + esc(c.id), "mono nowrap") +
+          td(badge(c.kind, c.kind === "page" ? "proxy" : "client")) +
+          td(esc(c.peer || "—"), "mono nowrap") +
+          td(targetHtml) +
+          td(fmtNum(c.sessions), "num") +
+          td(fmtNum(c.requests), "num") +
+          td(fmtNum(c.errors), "num") +
+          td(fmtNum(c.pending), "num") +
+          td(flags.join(" ") || "—") +
+          td(fmtUptime(c.uptime_sec), "num nowrap") +
+          "</tr>";
+      }).join("");
+    }
+    $("clientsHint").textContent = clients.length ? "показаны все активные WebSocket-клиенты" : "";
+
+    // In-flight requests
+    const inflightList = data.inflight || [];
+    const ibody = $("inflightTable").querySelector("tbody");
+    const iempty = $("inflightEmpty");
+    if (!inflightList.length) {
+      ibody.innerHTML = "";
+      iempty.classList.remove("hidden");
+      $("inflightTable").classList.add("hidden");
+    } else {
+      iempty.classList.add("hidden");
+      $("inflightTable").classList.remove("hidden");
+      ibody.innerHTML = inflightList.map((r) => {
+        const src = r.source === "proxy" ? badge("proxy", "proxy") : badge("client #" + (r.client_id ?? "?"), "client");
+        const target = targetCell(r.target_type, r.target_title, null);
+        const detail = r.detail ? '<span class="mono">' + esc(r.detail) + "</span>" : (r.target_url ? '<span class="url">' + esc(r.target_url) + "</span>" : "—");
+        return "<tr>" +
+          td(src, "nowrap") +
+          td('<span class="method">' + esc(r.method) + "</span>") +
+          td(target) +
+          td(detail) +
+          td(fmtDur(r.elapsed_ms), "num nowrap") +
+          "</tr>";
+      }).join("");
+    }
+    $("inflightHint").textContent = inflightList.length ? "всего в работе: " + fmtNum(inflight) + (inflight > inflightList.length ? " (показаны первые " + inflightList.length + ")" : "") : "";
+
+    // Connection history
+    const conns = data.recent_connections || [];
+    const cbody2 = $("connectionsTable").querySelector("tbody");
+    const cempty2 = $("connectionsEmpty");
+    if (!conns.length) {
+      cbody2.innerHTML = "";
+      cempty2.classList.remove("hidden");
+      $("connectionsTable").classList.add("hidden");
+    } else {
+      cempty2.classList.add("hidden");
+      $("connectionsTable").classList.remove("hidden");
+      const now = Date.now() / 1000;
+      cbody2.innerHTML = conns.map((c) => {
+        const isOpen = !c.disconnected_at;
+        const dur = isOpen ? (now - c.connected_at) : (c.disconnected_at - c.connected_at);
+        let closedHtml;
+        if (isOpen) {
+          closedHtml = badge("открыто", "ok") + (c.is_current_run ? " " + badge("текущий запуск", "client") : " " + badge("старый запуск", "warn"));
+        } else {
+          closedHtml = '<div>' + esc(fmtTime(c.disconnected_at)) + "</div>" +
+            (c.close_reason ? '<div class="subline">' + esc(c.close_reason) + "</div>" : "") +
+            (c.is_current_run ? '<div style="margin-top:2px">' + badge("текущий запуск", "client") + "</div>" : "");
+        }
+        let targetHtml = "—";
+        if (c.kind === "page" && c.target_id) {
+          targetHtml = '<span class="mono">' + esc(c.target_id.slice(0, 8)) + "</span>";
+        }
+        return "<tr>" +
+          td("#" + esc(c.client_id), "mono nowrap") +
+          td(esc(c.run_id ? c.run_id.slice(0, 8) : ""), "mono nowrap") +
+          td(badge(c.kind, c.kind === "page" ? "proxy" : "client")) +
+          td(esc(c.peer || "—"), "mono nowrap") +
+          td(targetHtml) +
+          td(fmtTime(c.connected_at), "nowrap") +
+          td(fmtDur(Math.max(0, dur) * 1000), "num nowrap") +
+          td(fmtNum(c.requests), "num") +
+          td(closedHtml) +
+          "</tr>";
+      }).join("");
+    }
+    $("connHint").textContent = "последние " + conns.length + " подключений (SQLite)";
+
+    // footer
+    const f = [];
+    f.push("stats.db: <code>" + esc(p.stats_db || "—") + "</code>");
+    f.push("сырые запросы хранятся " + (p.stats_retention_days ? p.stats_retention_days + " дн." : "бессрочно"));
+    f.push("лог: <code>" + esc(p.log_file || "—") + "</code>");
+    f.push("run: <code>" + esc((p.run_id || "").slice(0, 12)) + "</code>");
+    $("footer").innerHTML = f.map((x) => "<span>" + x + "</span>").join("");
+  }
+
+  function renderStats(data) {
+    const totals = data.totals || {};
+    const cards = [
+      { label: "Всего запросов", value: fmtNum(totals.total), cls: "" },
+      { label: "Успешно", value: fmtNum(totals.ok), cls: "good" },
+      { label: "Ошибки", value: fmtNum(totals.errors), cls: totals.errors ? "bad" : "" },
+      { label: "Отменено", value: fmtNum(totals.cancelled), cls: "" },
+      { label: "Среднее время", value: fmtDur(totals.avg_ms), cls: "" },
+      { label: "Суммарное время", value: fmtDur(totals.total_ms), cls: "" }
+    ];
+    $("statTotals").innerHTML = cards.map((c) =>
+      '<div class="card ' + c.cls + '"><div class="label">' + esc(c.label) + '</div><div class="value">' + esc(c.value) + "</div></div>"
+    ).join("");
+
+    // Method filter options
+    const methodsAvailable = data.methods_available || [];
+    const sel = $("filterMethod");
+    const current = sel.value;
+    const opts = ['<option value="">Все методы</option>'].concat(methodsAvailable.map((m) =>
+      '<option value="' + esc(m) + '"' + (m === current ? " selected" : "") + ">" + esc(m) + "</option>"
+    ));
+    if (current && methodsAvailable.indexOf(current) === -1) {
+      opts.push('<option value="' + esc(current) + '" selected>' + esc(current) + "</option>");
+    }
+    sel.innerHTML = opts.join("");
+
+    // Methods table
+    const methods = data.methods || [];
+    const mbody = $("methodsTable").querySelector("tbody");
+    mbody.innerHTML = methods.length ? methods.map((m) =>
+      "<tr>" +
+      td('<span class="method">' + esc(m.method) + "</span>") +
+      td(sourceBadge(m.source)) +
+      td(fmtNum(m.count), "num") +
+      td(fmtNum(m.errors), "num" + (m.errors ? " errnum" : "")) +
+      td(fmtNum(m.cancelled), "num") +
+      td(fmtDur(m.avg_ms), "num nowrap") +
+      td(fmtDur(m.total_ms), "num nowrap") +
+      "</tr>"
+    ).join("") : '<tr><td colspan="7" class="empty">Нет данных</td></tr>';
+    const sourceLabel = data.source === "all" ? "все источники" : data.source === "proxy" ? "прокси" : "клиенты";
+    $("methodsHint").textContent = "источник: " + sourceLabel + " · период: " + (data.window === "all" ? "всё время" : data.window) + " · методов: " + fmtNum(methods.length);
+
+    // Timeline (last 24 hourly buckets, local time)
+    const timeline = data.timeline || [];
+    const countByHour = {};
+    timeline.forEach((t) => { countByHour[t.hour] = { count: t.count || 0, errors: t.errors || 0 }; });
+    const now = new Date();
+    const buckets = [];
+    for (let i = 23; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours() - i, 0, 0, 0);
+      const pad = (n) => String(n).padStart(2, "0");
+      const key = d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + " " + pad(d.getHours()) + ":00";
+      const item = countByHour[key] || { count: 0, errors: 0 };
+      buckets.push({ key, label: pad(d.getHours()) + ":00", count: item.count, errors: item.errors });
+    }
+    const maxCount = Math.max(1, ...buckets.map((b) => b.count));
+    $("timeline").innerHTML = buckets.map((b, i) => {
+      const height = b.count ? Math.max(4, Math.round((b.count / maxCount) * 118)) : 2;
+      const cls = "bar" + (b.errors ? " has-errors" : "") + (b.count ? "" : " empty-bar");
+      const tick = (i === 23 || i % 4 === 0) ? b.label : "";
+      return '<div class="bar-wrap" title="' + esc(b.key + " — " + fmtNum(b.count) + " запросов, ошибок: " + fmtNum(b.errors)) + '">' +
+        '<div class="' + cls + '" style="height:' + height + 'px"></div><div class="tick">' + esc(tick) + "</div></div>";
+    }).join("");
+    const total24 = buckets.reduce((s, b) => s + b.count, 0);
+    const errors24 = buckets.reduce((s, b) => s + b.errors, 0);
+    $("timelineNote").textContent = "за 24 часа: " + fmtNum(total24) + " запросов, ошибок: " + fmtNum(errors24) + " · источник: " + sourceLabel;
+
+    // Recent requests
+    const recent = data.recent || [];
+    const rbody = $("recentTable").querySelector("tbody");
+    const rempty = $("recentEmpty");
+    if (!recent.length) {
+      rbody.innerHTML = "";
+      rempty.classList.remove("hidden");
+      $("recentTable").classList.add("hidden");
+    } else {
+      rempty.classList.add("hidden");
+      $("recentTable").classList.remove("hidden");
+      rbody.innerHTML = recent.map((r) => {
+        let clientHtml = "—";
+        if (r.client_id !== null && r.client_id !== undefined) {
+          clientHtml = '<span class="mono">#' + esc(r.client_id) + "</span>";
+          const meta = [];
+          if (r.connection_kind || r.conn_kind) meta.push(r.connection_kind || r.conn_kind);
+          if (r.peer) meta.push(r.peer);
+          if (meta.length) clientHtml += '<div class="subline">' + esc(meta.join(" · ")) + "</div>";
+        }
+        const target = targetCell(r.target_type, r.target_title, null);
+        const targetExtra = r.target_id ? '<div class="subline mono">' + esc(String(r.target_id).slice(0, 12)) + "</div>" : "";
+        const detailHtml = r.detail
+          ? '<span class="mono" title="' + esc(r.detail) + '">' + esc(r.detail) + "</span>"
+          : (r.target_url ? '<span class="url" title="' + esc(r.target_url) + '">' + esc(r.target_url) + "</span>" : "—");
+        const errHtml = r.error_message ? '<div class="error-text" title="' + esc(r.error_message) + '">' + esc(r.error_code !== null && r.error_code !== undefined ? "[" + r.error_code + "] " : "") + esc(r.error_message) + "</div>" : "";
+        return "<tr>" +
+          td('<span title="' + esc(fmtTime(r.started_at)) + '">' + esc(fmtClock(r.started_at)) + "</span>", "nowrap mono") +
+          td(clientHtml, "nowrap") +
+          td(sourceBadge(r.source), "nowrap") +
+          td('<span class="method">' + esc(r.method) + "</span>") +
+          td(target + targetExtra) +
+          td(detailHtml) +
+          td(statusBadge(r.status), "nowrap") +
+          td(fmtDur(r.duration_ms), "num nowrap") +
+          td(errHtml || "—") +
+          "</tr>";
+      }).join("");
+    }
+    $("recentHint").textContent = "показано " + fmtNum(recent.length) + " из лимита " + (data.limit || "—") + " · источник: " + sourceLabel + " · период: " + (data.window === "all" ? "всё время" : data.window);
+    if (data.error) showError("Статистика недоступна: " + data.error);
+  }
+
+  function applyAutoRefresh() {
+    if (liveTimer) { clearInterval(liveTimer); liveTimer = null; }
+    if (statsTimer) { clearInterval(statsTimer); statsTimer = null; }
+    if ($("autoRefresh").checked) {
+      liveTimer = setInterval(loadLive, 1000);
+      statsTimer = setInterval(loadStats, 3000);
+    }
+  }
+
+  async function refreshAll() {
+    await Promise.allSettled([loadLive(), loadStats()]);
+  }
+
+  $("autoRefresh").addEventListener("change", () => { applyAutoRefresh(); if ($("autoRefresh").checked) refreshAll(); });
+  $("refreshBtn").addEventListener("click", refreshAll);
+  ["filterSource", "filterWindow", "filterMethod", "filterStatus", "filterLimit"].forEach((id) => {
+    $(id).addEventListener("change", loadStats);
+  });
+
+  // initial load + polling
+  applyAutoRefresh();
+  refreshAll();
+})();
+</script>
+</body>
+</html>
